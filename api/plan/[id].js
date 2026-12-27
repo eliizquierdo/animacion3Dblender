@@ -9,7 +9,9 @@ module.exports = async (req, res) => {
         }
 
         const sessionId = parseInt(req.query.id, 10);
-        if (!sessionId || sessionId < 1 || sessionId > 20) {
+        // 1-20: plan de Blender. 101-147: plan de impresión 3D (plan-impresion3d.js).
+        const valido = (sessionId >= 1 && sessionId <= 20) || (sessionId >= 101 && sessionId <= 147);
+        if (!valido) {
             return res.status(400).json({ error: 'ID de sesión inválido' });
         }
 
