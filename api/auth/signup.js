@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const { getSql, ensureSchema } = require('../../lib/db');
 const { setSessionCookie } = require('../../lib/session');
+const { signupEnabled, isValidSignupCode } = require('../../lib/codes');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -11,7 +12,14 @@ module.exports = async (req, res) => {
     }
 
     try {
-        const { email, password } = req.body || {};
+        const { email, password, signupCode } = req.body || {};
+
+        if (!signupEnabled()) {
+            return res.status(503).json({ error: 'El registro está cerrado. Consultar con la docente.' });
+        }
+        if (!isValidSignupCode(signupCode)) {
+            return res.status(403).json({ error: 'Código de registro incorrecto' });
+        }
 
         if (typeof email !== 'string' || !EMAIL_RE.test(email)) {
             return res.status(400).json({ error: 'Ingresar un email válido' });
