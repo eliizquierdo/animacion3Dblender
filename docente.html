@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Docente — Recuperar contraseñas</title>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --surface: #1a1d2e;
+            --surface2: #242740;
+            --accent: #7c6af7;
+            --accent2: #5ee7c8;
+            --text: #e8eaf6;
+            --muted: #8892b0;
+            --border: #2d3154;
+            --danger: #f06292;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 48px 40px 40px;
+            width: 100%;
+            max-width: 380px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+        }
+        .login-logo {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        .login-logo .icon {
+            font-size: 2.8rem;
+            display: block;
+            margin-bottom: 10px;
+        }
+        .login-logo h1 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1.3;
+        }
+        .login-logo p {
+            font-size: 0.78rem;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+        h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .field {
+            margin-bottom: 14px;
+        }
+        input[type="email"],
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 14px;
+            color: var(--text);
+            font-size: 0.92rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input[type="email"]::placeholder,
+        input[type="text"]::placeholder,
+        input[type="password"]::placeholder {
+            color: var(--muted);
+        }
+        input[type="email"]:focus,
+        input[type="text"]:focus,
+        input[type="password"]:focus {
+            border-color: var(--accent);
+        }
+        .btn-primary {
+            width: 100%;
+            background: linear-gradient(135deg, var(--accent), #5a4fd6);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            padding: 13px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 6px;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+        .btn-primary:hover { opacity: 0.9; }
+        .btn-primary:active { transform: scale(0.98); }
+        .error-msg {
+            color: var(--danger);
+            font-size: 0.82rem;
+            text-align: center;
+            margin-top: 12px;
+            min-height: 18px;
+        }
+        .toggle-row {
+            text-align: center;
+            margin-top: 22px;
+            font-size: 0.83rem;
+            color: var(--muted);
+        }
+        .toggle-row button {
+            background: none;
+            border: none;
+            color: var(--accent2);
+            cursor: pointer;
+            font-size: 0.83rem;
+            font-weight: 600;
+            padding: 0;
+            margin-left: 4px;
+        }
+        .toggle-row button:hover { text-decoration: underline; }
+        .toggle-row + .toggle-row { margin-top: 10px; }
+        .hint {
+            color: var(--muted);
+            font-size: 0.8rem;
+            line-height: 1.45;
+            text-align: center;
+            margin: -8px 0 18px;
+        }
+        [hidden] { display: none !important; }
+        .result {
+            background: var(--surface2);
+            border: 1px solid var(--accent2);
+            border-radius: 12px;
+            padding: 18px;
+            margin-top: 18px;
+            text-align: center;
+            font-size: 0.83rem;
+            line-height: 1.5;
+            color: var(--muted);
+            overflow-wrap: anywhere;
+        }
+        .result strong {
+            display: block;
+            font-family: Consolas, monospace;
+            font-size: 1.6rem;
+            letter-spacing: 2px;
+            color: var(--accent2);
+            margin: 6px 0;
+        }
+    </style>
+</head>
+<body>
+    <form class="login-card" id="resetForm">
+        <div class="login-logo">
+            <span class="icon">🔑</span>
+            <h1>Recuperar contraseñas</h1>
+            <p>Página para la docente</p>
+        </div>
+        <p class="hint">Genera un código para que un estudiante pueda elegir una contraseña nueva. Su progreso y sus notas se conservan.</p>
+        <div class="field">
+            <input type="password" id="teacherKey" placeholder="Clave docente" aria-label="Clave docente" autocomplete="off" required>
+        </div>
+        <div class="field">
+            <input type="email" id="studentEmail" placeholder="Email del estudiante" aria-label="Email del estudiante" autocomplete="off" required>
+        </div>
+        <button class="btn-primary" id="submitBtn">Generar código</button>
+        <p class="error-msg" id="errorMsg" role="alert"></p>
+        <div class="result" id="result" aria-live="polite" hidden>
+            Código para <span id="resultEmail"></span>
+            <strong id="resultCode"></strong>
+            Vence el <span id="resultExpires"></span> y sirve una sola vez. Se usa en la pantalla de inicio, en «Olvidé mi contraseña».
+        </div>
+    </form>
+
+    <script>
+        const form      = document.getElementById('resetForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const errorMsg  = document.getElementById('errorMsg');
+        const result    = document.getElementById('result');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorMsg.textContent = '';
+            result.hidden = true;
+            submitBtn.disabled = true;
+
+            try {
+                const res = await fetch('/api/auth/reset-code', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        teacherKey: document.getElementById('teacherKey').value,
+                        email: document.getElementById('studentEmail').value
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    errorMsg.textContent = data.error || 'No se pudo generar el código.';
+                    return;
+                }
+                document.getElementById('resultEmail').textContent = data.email;
+                document.getElementById('resultCode').textContent = data.code;
+                document.getElementById('resultExpires').textContent =
+                    new Date(data.expiresAt).toLocaleString('es-UY', { dateStyle: 'short', timeStyle: 'short' });
+                result.hidden = false;
+            } catch (err) {
+                errorMsg.textContent = 'Error de conexión.';
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

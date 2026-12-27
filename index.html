@@ -70,6 +70,7 @@
             margin-bottom: 14px;
         }
         input[type="email"],
+        input[type="text"],
         input[type="password"] {
             width: 100%;
             background: var(--surface2);
@@ -82,10 +83,12 @@
             transition: border-color 0.2s;
         }
         input[type="email"]::placeholder,
+        input[type="text"]::placeholder,
         input[type="password"]::placeholder {
             color: var(--muted);
         }
         input[type="email"]:focus,
+        input[type="text"]:focus,
         input[type="password"]:focus {
             border-color: var(--accent);
         }
@@ -128,6 +131,15 @@
             margin-left: 4px;
         }
         .toggle-row button:hover { text-decoration: underline; }
+        .toggle-row + .toggle-row { margin-top: 10px; }
+        .hint {
+            color: var(--muted);
+            font-size: 0.8rem;
+            line-height: 1.45;
+            text-align: center;
+            margin: -8px 0 18px;
+        }
+        [hidden] { display: none !important; }
     </style>
 </head>
 <body>
@@ -138,8 +150,12 @@
             <p>con Blender — 20 sesiones</p>
         </div>
         <h2 id="authTitle">Iniciar sesión</h2>
+        <p class="hint" id="authHint" hidden></p>
         <div class="field">
             <input type="email" id="authEmail" placeholder="Email" autocomplete="email">
+        </div>
+        <div class="field" id="codeField" hidden>
+            <input type="text" id="authCode" autocomplete="off" autocapitalize="off" spellcheck="false">
         </div>
         <div class="field">
             <input type="password" id="authPassword" placeholder="Contraseña" autocomplete="current-password">
@@ -149,6 +165,9 @@
         <div class="toggle-row">
             <span id="authToggleText">¿No tienes cuenta?</span>
             <button type="button" id="authToggleBtn">Registrarse</button>
+        </div>
+        <div class="toggle-row" id="forgotRow">
+            <button type="button" id="forgotBtn">Olvidé mi contraseña</button>
         </div>
     </div>
 
@@ -174,32 +193,66 @@
         const toggleText   = document.getElementById('authToggleText');
         const toggleBtn    = document.getElementById('authToggleBtn');
 
+        const authHint     = document.getElementById('authHint');
+        const authCode     = document.getElementById('authCode');
+        const codeField    = document.getElementById('codeField');
+        const forgotRow    = document.getElementById('forgotRow');
+        const forgotBtn    = document.getElementById('forgotBtn');
+
+        const MODES = {
+            login: {
+                title: 'Iniciar sesión', submit: 'Entrar', endpoint: '/api/auth/login',
+                password: 'Contraseña', autocomplete: 'current-password',
+                toggleText: '¿No tienes cuenta?', toggleBtn: 'Registrarse'
+            },
+            signup: {
+                title: 'Crear cuenta', submit: 'Registrarse', endpoint: '/api/auth/signup',
+                password: 'Contraseña (mínimo 6 caracteres)', autocomplete: 'new-password',
+                toggleText: '¿Ya tienes cuenta?', toggleBtn: 'Iniciar sesión',
+                code: 'Código de registro', codeKey: 'signupCode',
+                hint: 'El código de registro lo entrega la docente.'
+            },
+            reset: {
+                title: 'Recuperar contraseña', submit: 'Cambiar contraseña', endpoint: '/api/auth/reset-password',
+                password: 'Contraseña nueva (mínimo 6 caracteres)', autocomplete: 'new-password',
+                toggleText: '¿Ya tienes cuenta?', toggleBtn: 'Iniciar sesión',
+                code: 'Código de recuperación', codeKey: 'code',
+                hint: 'Pedir a la docente un código de recuperación. Dura 24 horas y sirve una sola vez.'
+            }
+        };
+
         function setMode(mode) {
             authMode = mode;
-            if (mode === 'login') {
-                authTitle.textContent = 'Iniciar sesión';
-                authSubmit.textContent = 'Entrar';
-                toggleText.textContent = '¿No tienes cuenta?';
-                toggleBtn.textContent = 'Registrarse';
-            } else {
-                authTitle.textContent = 'Crear cuenta';
-                authSubmit.textContent = 'Registrarse';
-                toggleText.textContent = '¿Ya tienes cuenta?';
-                toggleBtn.textContent = 'Iniciar sesión';
-            }
+            const m = MODES[mode];
+            authTitle.textContent = m.title;
+            authSubmit.textContent = m.submit;
+            toggleText.textContent = m.toggleText;
+            toggleBtn.textContent = m.toggleBtn;
+            authPassword.placeholder = m.password;
+            authPassword.autocomplete = m.autocomplete;
+            authPassword.value = '';
+            authHint.textContent = m.hint || '';
+            authHint.hidden = !m.hint;
+            codeField.hidden = !m.code;
+            authCode.placeholder = m.code || '';
+            authCode.value = '';
+            forgotRow.hidden = mode !== 'login';
             authError.textContent = '';
         }
 
         toggleBtn.addEventListener('click', () => setMode(authMode === 'login' ? 'signup' : 'login'));
+        forgotBtn.addEventListener('click', () => setMode('reset'));
 
         authPassword.addEventListener('keydown', e => { if (e.key === 'Enter') authSubmit.click(); });
 
         authSubmit.addEventListener('click', async () => {
             const email    = authEmail.value.trim();
             const password = authPassword.value;
+            const mode     = MODES[authMode];
+            const code     = authCode.value.trim();
             authError.textContent = '';
 
-            if (!email || !password) {
+            if (!email || !password || (mode.code && !code)) {
                 authError.textContent = 'Completa todos los campos.';
                 return;
             }
@@ -208,24 +261,25 @@
             authSubmit.textContent = '...';
 
             try {
-                const endpoint = authMode === 'signup' ? '/api/auth/signup' : '/api/auth/login';
-                const res = await fetch(endpoint, {
+                const body = { email, password };
+                if (mode.codeKey) body[mode.codeKey] = code;
+                const res = await fetch(mode.endpoint, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email, password })
+                    body: JSON.stringify(body)
                 });
                 const data = await res.json();
                 if (!res.ok) {
                     authError.textContent = data.error || 'Error al autenticarse.';
                     authSubmit.disabled = false;
-                    authSubmit.textContent = authMode === 'login' ? 'Entrar' : 'Registrarse';
+                    authSubmit.textContent = mode.submit;
                     return;
                 }
                 window.location.replace('plan.html');
             } catch (err) {
                 authError.textContent = 'Error de conexión.';
                 authSubmit.disabled = false;
-                authSubmit.textContent = authMode === 'login' ? 'Entrar' : 'Registrarse';
+                authSubmit.textContent = mode.submit;
             }
         });
     </script>
