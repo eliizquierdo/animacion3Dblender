@@ -1,12 +1,14 @@
-# Plan Animación 3D con Blender
+# Planes 3D: impresión y Blender
 
-Aplicación web para seguir un plan de 20 sesiones de aprendizaje de animación 3D con Blender. Incluye temporizador Pomodoro integrado, notas por sesión y seguimiento de progreso — todo guardado en la nube, accesible desde cualquier dispositivo.
+Aplicación web con dos planes de aprendizaje: impresión 3D (47 sesiones con fecha, del 28/12/2026 al 30/4/2027) y animación 3D con Blender (20 sesiones). Incluye temporizador Pomodoro integrado, notas por sesión y seguimiento de progreso — todo guardado en la nube, accesible desde cualquier dispositivo.
 
 Deploy en vivo: https://animacion3-dblender.vercel.app
 
 ## Funcionalidad
 
-- Plan de 20 sesiones organizado en 4 semanas, con objetivos y recursos por sesión.
+- Plan de impresión 3D: 47 sesiones en 6 etapas, con teoría, ejercicios con medidas y preguntas con respuesta.
+- Plan de Blender: 20 sesiones en 4 semanas, con objetivos y recursos por sesión.
+- Botones en el encabezado para cambiar de plan. Cada plan abre en la primera sesión sin completar.
 - Temporizador Pomodoro integrado (25 min foco / 5 min descanso corto / 15 min descanso largo) con alarma sonora.
 - Notas por sesión: qué hice, qué me bloqueó, qué sigue — se guardan automáticamente al escribir.
 - Contador de pomodoros por sesión.
@@ -29,7 +31,8 @@ Deploy en vivo: https://animacion3-dblender.vercel.app
 ```
 index.html          Pantalla de login / registro (estilo oscuro, redirige a plan.html)
 docente.html        Página de la docente: genera códigos para recuperar contraseñas
-plan.html           App principal: plan de sesiones + timer Pomodoro
+plan.html           App principal: selector de plan, sesiones y timer Pomodoro (incluye los datos de Blender)
+plan-impresion3d.js Datos del plan de impresión 3D
 manifest.json       Configuración de PWA
 sw.js               Service worker mínimo
 
@@ -60,6 +63,7 @@ Las tablas se crean automáticamente la primera vez que se llama a cualquier end
 - `users (id, email, password_hash, created_at)` — una fila por cuenta registrada.
 - `password_resets (user_id, code_hash, expires_at, attempts)` — código de recuperación vigente de cada cuenta (solo su hash).
 - `tasks (id, user_id, text, completed, priority, created_at)` — heredado del Pomodoro original, no se usa activamente en esta versión.
+- `plan_sessions` guarda los dos planes: `session_id` 1 a 20 es Blender y 101 a 147 es impresión 3D. No cambiar ids ya publicados. Si se agregan sesiones, ampliar el rango en `api/plan/[id].js`.
 - `plan_sessions (id, user_id, session_id, completed, notes_done, notes_block, notes_next, pomodoros, updated_at)` — una fila por sesión del plan por usuario. Se guarda con UPSERT (`ON CONFLICT ... DO UPDATE`), así que guardar dos veces la misma sesión actualiza en vez de duplicar.
 
 ## Variables de entorno

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Plan Animación 3D — Blender</title>
+<title>Planes 3D — Impresión y Blender</title>
 <link rel="manifest" href="manifest.json?v=2">
 <script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
@@ -25,6 +25,8 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
     --week2: #5ee7c8;
     --week3: #f7c26a;
     --week4: #f06292;
+    --week5: #64b5f6;
+    --week6: #ff8a65;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
@@ -96,6 +98,18 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
   .w2 .week-label { background: rgba(94,231,200,0.15); color: var(--week2); }
   .w3 .week-label { background: rgba(247,194,106,0.15); color: var(--week3); }
   .w4 .week-label { background: rgba(240,98,146,0.15); color: var(--week4); }
+  .w5 .week-label { background: rgba(100,181,246,0.15); color: var(--week5); }
+  .w6 .week-label { background: rgba(255,138,101,0.15); color: var(--week6); }
+  .s-date { font-size: 0.66rem; color: var(--muted); flex-shrink: 0; }
+
+  /* SELECTOR DE PLAN */
+  .plan-switch { display: flex; gap: 6px; flex-wrap: wrap; }
+  .plan-tab { padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; font-size: 0.8rem; font-weight: 600; }
+  .plan-tab:hover { border-color: var(--accent); color: var(--text); }
+  .plan-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .answer { margin-bottom: 8px; }
+  .answer summary { cursor: pointer; font-size: 0.87rem; line-height: 1.5; }
+  .answer p { color: var(--accent2); padding: 6px 0 4px 16px; }
   .week-badge { font-size: 0.63rem; background: rgba(255,255,255,0.1); padding: 2px 6px; border-radius: 99px; }
   .session-btn {
     width: 100%; text-align: left; background: transparent; border: 1px solid transparent;
@@ -186,7 +200,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
   .detail-box { background: var(--surface2); border-radius: 12px; padding: 16px; }
   .detail-box h3 { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
   .detail-box p, .detail-box li { font-size: 0.87rem; color: var(--text); line-height: 1.65; }
-  .detail-box ul { padding-left: 16px; }
+  .detail-box ul, .detail-box ol { padding-left: 18px; }
   .detail-box li { margin-bottom: 4px; }
   .detail-resource { color: var(--accent2) !important; text-decoration: none; }
   .detail-resource:hover { text-decoration: underline; }
@@ -274,14 +288,15 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
     <div class="header-left">
       <a href="index.html" class="logo-link">← Pomodoro</a>
       <div class="logo">
-        <div><b>🎬 Animación 3D con Blender</b></div>
-        <div style="font-size:0.72rem;color:var(--muted)">Plan 4 semanas · 🇺🇾 Uruguay · Gratis</div>
+        <div><b id="planTitle"></b></div>
+        <div id="planSubtitle" style="font-size:0.72rem;color:var(--muted)"></div>
       </div>
     </div>
+    <div class="plan-switch" id="planSwitch"></div>
     <div class="progress-bar-wrap">
       <div class="progress-label">
         <span>Progreso</span>
-        <span id="progressText">0 / 20</span>
+        <span id="progressText"></span>
       </div>
       <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
     </div>
@@ -307,11 +322,12 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
 <div class="toast" id="toast"></div>
 
+<script src="plan-impresion3d.js"></script>
 <script>
 // ══════════════════════════════════════════════════════════════
 // PLAN DATA
 // ══════════════════════════════════════════════════════════════
-const sessions = [
+const blenderSessions = [
   { id:1, week:1, day:1, isFriday:false,
     title:"Interfaz + Modelado poligonal inorgánico",
     objetivo:"Instalar Blender, dominar la interfaz y crear tu primer modelo inorgánico cuidando la topología básica.",
@@ -514,15 +530,42 @@ const sessions = [
     duracion:"120 min" }
 ];
 
-const weekColors = { 1:'#7c6af7', 2:'#5ee7c8', 3:'#f7c26a', 4:'#f06292' };
-const weekNames  = { 1:"Semana 1 — Modelado y Sculpting", 2:"Semana 2 — Shading, UV y Cabello", 3:"Semana 3 — Rigging y Animación", 4:"Semana 4 — Producción y Render" };
+const weekColors = { 1:'#7c6af7', 2:'#5ee7c8', 3:'#f7c26a', 4:'#f06292', 5:'#64b5f6', 6:'#ff8a65' };
 const dayNames   = ["","Lunes","Martes","Miércoles","Jueves","Viernes"];
+
+const blenderRecursos = [
+  { icono:'🟠', badge:'GRATIS', texto:'El tutorial de referencia para principiantes. Cubre modelado, materiales, iluminación y render.', nombre:'Blender Guru — Tutorial Donut 5.0', url:'https://www.blenderguru.com/' },
+  { icono:'🔵', badge:'GRATIS', texto:'Cursos oficiales de la Fundación Blender: Animation Fundamentals, Fundamentals 4.5 LTS y más.', nombre:'Blender Studio Training', url:'https://studio.blender.org/training/' },
+  { icono:'🌍', badge:'GRATIS', texto:'Biblioteca de assets 3D 100% gratuita y sin licencias.', nombre:'Poly Haven — Texturas, HDRIs y modelos', url:'https://polyhaven.com/' },
+  { icono:'💬', badge:'GRATIS', texto:'Comunidad hispanohablante de Blender para preguntas y feedback.', nombre:'Blender en Español — Discord', url:'https://discord.me/blender-en-espanol' },
+  { icono:'🎨', badge:'', texto:'Academia privada · Bulevar Artigas 1082, Montevideo. Verificar agenda 2026.', nombre:'Animation Campus — Animación 3D (pago)', url:'https://www.facebook.com/campus.uy' },
+  { icono:'📖', badge:'GRATIS', texto:'Manual completo para resolver dudas técnicas específicas.', nombre:'Documentación oficial de Blender', url:'https://docs.blender.org/manual/en/latest/' }
+];
+
+// Los ids de sesión son únicos entre planes: 1-20 Blender, 101 en adelante impresión 3D.
+// `offset` se resta al id para mostrar el número de sesión.
+const PLANES = {
+  impresion: {
+    nombre:'🖨️ Impresión 3D', titulo:'🖨️ Impresión 3D', subtitulo:'6 etapas · 28/12/2026 al 30/4/2027',
+    grupo:'Etapa', grupos: impresionEtapas, sesiones: impresionSessions, recursos: impresionRecursos,
+    offset:100, archivo:'historial-impresion3d.md'
+  },
+  blender: {
+    nombre:'🎬 Blender', titulo:'🎬 Animación 3D con Blender', subtitulo:'Plan 4 semanas · 🇺🇾 Uruguay · Gratis',
+    grupo:'Semana', sesiones: blenderSessions, recursos: blenderRecursos,
+    grupos:{ 1:"Semana 1 — Modelado y Sculpting", 2:"Semana 2 — Shading, UV y Cabello", 3:"Semana 3 — Rigging y Animación", 4:"Semana 4 — Producción y Render" },
+    offset:0, archivo:'historial-animacion3d.md'
+  }
+};
+let plan = PLANES.impresion;
+let sessions = plan.sesiones;
+const fechaCorta = f => { const [, m, d] = f.split('-'); return `${+d}/${+m}`; };
 
 // ══════════════════════════════════════════════════════════════
 // STATE (cloud-backed; no localStorage)
 // ══════════════════════════════════════════════════════════════
 let state = {
-  currentSession: 1,
+  currentSession: sessions[0].id,
   progress: {}  // keyed by session_id → { completed, notes_done, notes_block, notes_next, pomodoros, updated_at }
 };
 
@@ -674,28 +717,29 @@ function countDone() {
 
 function updateProgress() {
   const done = countDone();
-  const pct  = Math.round((done / 20) * 100);
+  const pct  = Math.round((done / sessions.length) * 100);
   const fill = document.getElementById('progressFill');
   const txt  = document.getElementById('progressText');
   if (fill) fill.style.width = pct + '%';
-  if (txt)  txt.textContent  = `${done} / 20 (${pct}%)`;
+  if (txt)  txt.textContent  = `${done} / ${sessions.length} (${pct}%)`;
 }
 
 function renderSidebar() {
   const sb = document.getElementById('sidebar');
   let html = '';
-  for (let w = 1; w <= 4; w++) {
+  for (const w of Object.keys(plan.grupos).map(Number)) {
     const wSessions = sessions.filter(s => s.week === w);
     const doneInWeek = wSessions.filter(s => state.progress[s.id]?.completed).length;
     html += `<div class="week-group w${w}">
-      <div class="week-label">${weekNames[w]} <span class="week-badge">${doneInWeek}/${wSessions.length}</span></div>`;
+      <div class="week-label">${plan.grupos[w]} <span class="week-badge">${doneInWeek}/${wSessions.length}</span></div>`;
     wSessions.forEach(s => {
       const isDone   = !!state.progress[s.id]?.completed;
       const isActive = state.currentSession === s.id;
       const shortTitle = s.title.length > 38 ? s.title.substring(0,38)+'…' : s.title;
       html += `<button class="session-btn${isDone?' done':''}${isActive?' active':''}" onclick="goSession(${s.id})">
-        <span class="s-num">${isDone ? '✓' : s.id}</span>
+        <span class="s-num">${isDone ? '✓' : s.id - plan.offset}</span>
         <span class="s-name">${shortTitle}</span>
+        ${s.fecha ? `<span class="s-date">${fechaCorta(s.fecha)}</span>` : ''}
         ${s.isFriday ? '<span class="friday-tag">🎬</span>' : ''}
       </button>`;
     });
@@ -710,7 +754,9 @@ function renderSession(id) {
   const log    = state.progress[id] || {};
   const isDone = !!log.completed;
   const color  = weekColors[s.week];
-  const stepsHtml = s.pasos.map(p => `<li>${p}</li>`).join('');
+  const lista = items => items.map(p => `<li>${p}</li>`).join('');
+  const recursos = s.recursos || [s.recurso];
+  const siguiente = sessions[sessions.indexOf(s) + 1];
 
   // Reset pomodoro to focus phase when switching sessions
   clearInterval(pomoInterval);
@@ -728,30 +774,10 @@ function renderSession(id) {
       </button>
       <div class="resources-body">
         <div class="resource-list" style="margin-top:14px">
-          <div class="resource-item"><div class="resource-icon">🟠</div><div class="resource-info">
-            <a href="https://www.blenderguru.com/" target="_blank">Blender Guru — Tutorial Donut 5.0 <span class="resource-badge">GRATIS</span></a>
-            <p>El tutorial de referencia para principiantes. Cubre modelado, materiales, iluminación y render.</p>
-          </div></div>
-          <div class="resource-item"><div class="resource-icon">🔵</div><div class="resource-info">
-            <a href="https://studio.blender.org/training/" target="_blank">Blender Studio Training <span class="resource-badge">GRATIS</span></a>
-            <p>Cursos oficiales de la Fundación Blender: Animation Fundamentals, Fundamentals 4.5 LTS y más.</p>
-          </div></div>
-          <div class="resource-item"><div class="resource-icon">🌍</div><div class="resource-info">
-            <a href="https://polyhaven.com/" target="_blank">Poly Haven — Texturas, HDRIs y modelos <span class="resource-badge">GRATIS</span></a>
-            <p>Biblioteca de assets 3D 100% gratuita y sin licencias.</p>
-          </div></div>
-          <div class="resource-item"><div class="resource-icon">💬</div><div class="resource-info">
-            <a href="https://discord.me/blender-en-espanol" target="_blank">Blender en Español — Discord <span class="resource-badge">GRATIS</span></a>
-            <p>Comunidad hispanohablante de Blender para preguntas y feedback.</p>
-          </div></div>
-          <div class="resource-item"><div class="resource-icon">🎨</div><div class="resource-info">
-            <a href="https://www.facebook.com/campus.uy" target="_blank">Animation Campus — Animación 3D (pago)</a>
-            <p>Academia privada · Bulevar Artigas 1082, Montevideo. Verificar agenda 2026.</p>
-          </div></div>
-          <div class="resource-item"><div class="resource-icon">📖</div><div class="resource-info">
-            <a href="https://docs.blender.org/manual/en/latest/" target="_blank">Documentación oficial de Blender <span class="resource-badge">GRATIS</span></a>
-            <p>Manual completo para resolver dudas técnicas específicas.</p>
-          </div></div>
+${plan.recursos.map(x => `<div class="resource-item"><div class="resource-icon">${x.icono}</div><div class="resource-info">
+            <a href="${x.url}" target="_blank" rel="noopener">${x.nombre}${x.badge ? ` <span class="resource-badge">${x.badge}</span>` : ''}</a>
+            <p>${x.texto}</p>
+          </div></div>`).join('')}
         </div>
       </div>
     </div>
@@ -759,13 +785,13 @@ function renderSession(id) {
     <!-- SESSION CARD -->
     <div class="today-card">
       <div class="today-meta">
-        <span class="tag" style="background:${color}22;color:${color}">Semana ${s.week}</span>
-        <span class="tag tag-day">${dayNames[s.day]}</span>
+        <span class="tag" style="background:${color}22;color:${color}">${plan.grupo} ${s.week}</span>
+        <span class="tag tag-day">${s.fecha ? `📅 ${fechaCorta(s.fecha)}` : dayNames[s.day]}</span>
         <span class="tag tag-duration">⏱ ${s.duracion}</span>
         ${s.isFriday ? '<span class="tag tag-friday">🎬 Integración</span>' : ''}
         ${isDone ? '<span class="tag tag-done">✓ Completada</span>' : ''}
       </div>
-      <div class="today-title">Sesión ${s.id}: ${s.title}</div>
+      <div class="today-title">Sesión ${s.id - plan.offset}: ${s.title}</div>
       <div class="today-objective">🎯 ${s.objetivo}</div>
 
       <!-- POMODORO -->
@@ -792,17 +818,21 @@ function renderSession(id) {
 
       <!-- DETAILS -->
       <div class="details-grid">
+        ${s.teoria ? `<div class="detail-box" style="grid-column:1/-1">
+          <h3>📖 Teoría</h3>
+          <ul>${lista(s.teoria)}</ul>
+        </div>` : ''}
         <div class="detail-box">
           <h3>📋 Tarea principal</h3>
           <p>${s.tarea}</p>
         </div>
         <div class="detail-box">
-          <h3>🔗 Recurso de esta sesión</h3>
-          <p><a href="${s.recurso.url}" target="_blank" class="detail-resource">${s.recurso.nombre}</a></p>
+          <h3>🔗 ${recursos.length > 1 ? 'Recursos' : 'Recurso'} de esta sesión</h3>
+          ${recursos.map(x => `<p><a href="${x.url}" target="_blank" rel="noopener" class="detail-resource">${x.nombre}</a></p>`).join('')}
         </div>
         <div class="detail-box" style="grid-column:1/-1">
           <h3>🪜 Pasos concretos</h3>
-          <ul>${stepsHtml}</ul>
+          <${s.teoria ? 'ol' : 'ul'}>${lista(s.pasos)}</${s.teoria ? 'ol' : 'ul'}>
         </div>
         <div class="detail-box">
           <h3>✅ Resultado esperado</h3>
@@ -812,6 +842,10 @@ function renderSession(id) {
           <h3>🧪 Comprobación</h3>
           <p class="check-pill">${s.comprobacion}</p>
         </div>
+        ${s.preguntas ? `<div class="detail-box" style="grid-column:1/-1">
+          <h3>❓ Preguntas y respuestas (tocar para ver)</h3>
+          ${s.preguntas.map(([q, a]) => `<details class="answer"><summary>${q}</summary><p>${a}</p></details>`).join('')}
+        </div>` : ''}
         <div class="detail-box" style="grid-column:1/-1">
           <h3>🔀 Alternativa si me bloqueo</h3>
           <p class="alt-pill">${s.alternativa}</p>
@@ -841,7 +875,7 @@ function renderSession(id) {
           ${!isDone
             ? `<button class="btn btn-success" onclick="markDone(${s.id})">✅ Marcar completada</button>`
             : `<button class="btn btn-muted" disabled>✓ Ya completada</button>`}
-          ${id < 20 ? `<button class="btn btn-secondary" onclick="goSession(${id+1})">→ Siguiente</button>` : ''}
+          ${siguiente ? `<button class="btn btn-secondary" onclick="goSession(${siguiente.id})">→ Siguiente</button>` : ''}
           <span class="saving-indicator" id="saving-indicator"></span>
         </div>
       </div>
@@ -869,7 +903,7 @@ function renderHistory() {
     return `<div class="history-item ${log.completed ? 'done' : ''}">
       <div class="history-meta">
         <span class="history-date">📅 ${date}</span>
-        <span class="history-snum">Sesión ${s.id}</span>
+        <span class="history-snum">Sesión ${s.id - plan.offset}</span>
         <span class="history-status ${log.completed ? 'done' : 'partial'}">${log.completed ? '✓ Completada' : '⏳ En progreso'}</span>
         ${log.pomodoros ? `<span style="font-size:0.68rem;color:var(--accent3)">🍅 ${log.pomodoros}</span>` : ''}
       </div>
@@ -920,11 +954,29 @@ function markDone(id) {
   });
 }
 
-function goSession(id) {
+function goSession(id, bajar = true) {
   state.currentSession = id;
   renderSidebar();
   renderSession(id);
-  document.querySelector('.main').scrollTop = 0;
+  const main = document.querySelector('.main');
+  main.scrollTop = 0;
+  // En el celular la lista queda arriba: bajar hasta la sesión elegida
+  if (bajar && matchMedia('(max-width: 720px)').matches) main.scrollIntoView();
+}
+
+function firstPending() {
+  return (sessions.find(s => !state.progress[s.id]?.completed) || sessions[0]).id;
+}
+
+function setPlan(key) {
+  plan = PLANES[key] || PLANES.impresion;
+  sessions = plan.sesiones;
+  document.getElementById('planTitle').textContent = plan.titulo;
+  document.getElementById('planSubtitle').textContent = plan.subtitulo;
+  document.getElementById('planSwitch').innerHTML = Object.entries(PLANES).map(([k, p]) =>
+    `<button class="plan-tab${p === plan ? ' active' : ''}" onclick="setPlan('${k}')">${p.nombre}</button>`).join('');
+  updateProgress();
+  goSession(firstPending(), false);
 }
 
 function showToast(msg, isError) {
@@ -935,11 +987,11 @@ function showToast(msg, isError) {
 }
 
 function exportMarkdown() {
-  const lines = ['# Plan Animación 3D — Uruguay', '', '## Historial de sesiones', ''];
+  const lines = [`# ${plan.titulo}`, '', '## Historial de sesiones', ''];
   sessions.forEach(s => {
     const log = state.progress[s.id];
     if (!log && !log?.completed) return;
-    lines.push(`### Sesión ${s.id}: ${s.title}`);
+    lines.push(`### Sesión ${s.id - plan.offset}: ${s.title}`);
     lines.push(`- **Estado:** ${log.completed ? 'Completada ✓' : 'En progreso'}`);
     if (log.updated_at) lines.push(`- **Fecha:** ${new Date(log.updated_at).toLocaleDateString('es-UY')}`);
     if (log.pomodoros)  lines.push(`- **Pomodoros:** ${log.pomodoros} 🍅`);
@@ -949,11 +1001,11 @@ function exportMarkdown() {
     lines.push('');
   });
   lines.push('---');
-  lines.push(`*Exportado el ${new Date().toLocaleDateString('es-UY')} — Plan Animación 3D Uruguay*`);
+  lines.push(`*Exportado el ${new Date().toLocaleDateString('es-UY')} — ${plan.titulo}*`);
   const blob = new Blob([lines.join('\n')], { type: 'text/markdown' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'historial-animacion3d.md';
+  a.download = plan.archivo;
   a.click();
   showToast('Historial exportado ✓');
 }
@@ -977,9 +1029,7 @@ async function showApp(email) {
   document.getElementById('loadingScreen').querySelector('p').textContent = 'Cargando tu progreso...';
   await loadProgress();
   document.getElementById('loadingScreen').classList.add('hidden');
-  updateProgress();
-  renderSidebar();
-  renderSession(state.currentSession);
+  setPlan('impresion');
 }
 
 // ══════════════════════════════════════════════════════════════
